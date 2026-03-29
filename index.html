@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cactus CFO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial; padding: 15px; background: #f5f5f5; }
+    h2 { text-align:center; }
+    input, select, button {
+      width: 100%; padding: 10px; margin: 6px 0;
+    }
+    button { background: green; color: white; border: none; }
+    .card {
+      background: white; padding: 15px; margin-top: 10px; border-radius: 8px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>💰 Cactus CFO</h2>
+
+<div class="card">
+  <h3>Add Transaction</h3>
+  <select id="type">
+    <option value="income">Income</option>
+    <option value="expense">Expense</option>
+  </select>
+  <input id="amount" placeholder="Amount ₹" type="number">
+  <input id="gst" placeholder="GST %" type="number">
+  <input id="desc" placeholder="Description">
+  <button onclick="add()">Add</button>
+</div>
+
+<div class="card">
+  <h3>Summary</h3>
+  <button onclick="summary()">Refresh</button>
+  <p id="summary"></p>
+</div>
+
+<div class="card">
+  <h3>Transactions</h3>
+  <button onclick="load()">Load</button>
+  <div id="list"></div>
+</div>
+
+<div class="card">
+  <h3>Ask AI</h3>
+  <input id="q" placeholder="Ask something...">
+  <button onclick="ask()">Ask</button>
+  <p id="ans"></p>
+</div>
+
+<script>
+const BASE = "http://127.0.0.1:3000";
+
+function add() {
+  fetch(BASE+"/add", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      type: type.value,
+      amount: amount.value,
+      gst_rate: gst.value,
+      description: desc.value
+    })
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    alert("Added! GST ₹"+d.gst_amount);
+    summary();
+  });
+}
+
+function summary() {
+  fetch(BASE+"/summary")
+  .then(r=>r.json())
+  .then(d=>{
+    document.getElementById("summary").innerHTML =
+      "Income ₹"+d.income+"<br>Expense ₹"+d.expense+"<br>Profit ₹"+d.profit;
+  });
+}
+
+function load() {
+  fetch(BASE+"/transactions")
+  .then(r=>r.json())
+  .then(data=>{
+    let html="";
+    data.forEach(t=>{
+      html+=`<div>
+        <b>${t.type}</b> ₹${t.amount}<br>
+        GST ${t.gst_rate}% (₹${t.gst_amount})<br>
+        ${t.description}<br>
+        <small>${t.date}</small>
+        <hr>
+      </div>`;
+    });
+    list.innerHTML = html;
+  });
+}
+
+function ask() {
+  fetch(BASE+"/ask", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({question:q.value})
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    ans.innerText = d.answer;
+  });
+}
+</script>
+
+</body>
+</html>
